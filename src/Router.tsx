@@ -1,11 +1,14 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import MainPage from './pages/MainPage';
+import Layout from './pages/Layout';
 
 const AppRouter = () => (
   <BrowserRouter>
     <Routes>
-      {/* 메인 페이지 */}
-      <Route path="/" element={<MainPage />} />
+      <Route path="/" element={<Layout />}>
+        {/* 메인 페이지 */}
+        <Route index element={<MainPage />} />
+      </Route>
       {/* 검색 페이지 */}
       {/* <Route path="/search" element={<SearchPage />} /> */}
       {/* 장소 상세 페이지 */}
