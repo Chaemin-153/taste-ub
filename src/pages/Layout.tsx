@@ -1,16 +1,20 @@
-import MainSidebar from '@/components/ui/mainSidebar';
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import MainSidebar from '@/components/ui/MainSidebar';
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from '@/components/ui/sidebar';
 import { Outlet } from 'react-router-dom';
 
 const Layout = () => {
   return (
-    <div className="flex h-screen">
+    <div className="flex w-screen h-screen">
       <SidebarProvider>
         <MainSidebar />
-        <main className="flex justify-stretch w-full">
-          <SidebarTrigger />
+        <SidebarInset>
+          <SidebarTrigger className="md:hidden" />
           <Outlet />
-        </main>
+        </SidebarInset>
       </SidebarProvider>
     </div>
   );
