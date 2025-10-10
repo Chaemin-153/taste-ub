@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader } from '@googlemaps/js-api-loader';
 import { useCurrentLocation } from '@/hooks/useCurrentLocation';
 import MyLocationButton from './MyLocationButton';
+import { collection, getDocs } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { toLatLng } from '@/lib/coords';
 
 const UB_CENTER = { lat: 47.918873, lng: 106.917701 }; // Ulaanbaatar 중심 좌표 예시
 
@@ -12,6 +15,8 @@ export default function Map() {
 
   useEffect(() => {
     if (!location) return;
+
+    let markers: google.maps.Marker[] = [];
 
     const loader = new Loader({
       apiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY!,
@@ -165,20 +170,46 @@ export default function Map() {
 
       setMap(mapInstance);
 
-      new google.maps.Marker({
-        position: { lat: location.lat, lng: location.lng },
-        map,
-        title: '현재 위치',
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 8,
-          fillColor: '#4285F4',
-          fillOpacity: 1,
-          strokeColor: 'white',
-          strokeWeight: 2,
-        },
+      const snap = await getDocs(collection(db, 'places'));
+      const bounds = new google.maps.LatLngBounds();
+
+      snap.forEach((doc) => {
+        const data = doc.data();
+        try {
+          const { lat, lng } = toLatLng(data.location);
+          const m = new google.maps.Marker({
+            position: { lat, lng },
+            map: mapInstance,
+            title: data.name,
+            label: {
+              text: data.name,
+              color: '#333',
+              fontSize: '12px',
+              fontWeight: '600',
+            },
+            icon: {
+              path: google.maps.SymbolPath.CIRCLE,
+              scale: 8,
+              fillColor: '#F00',
+              fillOpacity: 1,
+              strokeWeight: 2,
+              strokeColor: '#FFF',
+              labelOrigin: new google.maps.Point(0, 2),
+            },
+          });
+
+          markers.push(m);
+          bounds.extend(new google.maps.LatLng(lat, lng));
+        } catch (e) {
+          console.error(e);
+        }
       });
     });
+    return () => {
+      markers.forEach((m) => m.setMap(null));
+      markers = [];
+      setMap(null);
+    };
   }, [location]);
 
   if (error) {
