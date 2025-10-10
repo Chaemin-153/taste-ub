@@ -1,12 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { Loader } from '@googlemaps/js-api-loader';
+import { useCurrentLocation } from '@/hooks/useCurrentLocation';
 
 const UB_CENTER = { lat: 47.918873, lng: 106.917701 }; // Ulaanbaatar 중심 좌표 예시
 
 export default function Map() {
   const mapRef = useRef<HTMLDivElement | null>(null);
+  const { location, error } = useCurrentLocation();
 
   useEffect(() => {
+    if (!location) return;
+
     let map: google.maps.Map | null = null;
     let marker: google.maps.Marker | null = null;
 
@@ -21,8 +25,8 @@ export default function Map() {
         'maps'
       )) as google.maps.MapsLibrary;
       map = new Map(mapRef.current!, {
-        center: UB_CENTER,
-        zoom: 13,
+        center: location ?? UB_CENTER,
+        zoom: 14,
         disableDefaultUI: false,
         styles: [
           {
@@ -163,10 +167,18 @@ export default function Map() {
         ],
       });
 
-      marker = new google.maps.Marker({
-        position: UB_CENTER,
+      new google.maps.Marker({
+        position: { lat: location.lat, lng: location.lng },
         map,
-        title: 'Taste UB',
+        title: '현재 위치',
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: 8,
+          fillColor: '#4285F4',
+          fillOpacity: 1,
+          strokeColor: 'white',
+          strokeWeight: 2,
+        },
       });
     });
 
@@ -175,7 +187,15 @@ export default function Map() {
       marker = null;
       map = null;
     };
-  }, []);
+  }, [location]);
+
+  if (error) {
+    return (
+      <div className="h-dvh w-full flex items-center justify-center">
+        위치 정보를 불러올 수 없습니다: {error}
+      </div>
+    );
+  }
 
   return (
     <div className="h-dvh w-full">
