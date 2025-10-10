@@ -1,18 +1,17 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader } from '@googlemaps/js-api-loader';
 import { useCurrentLocation } from '@/hooks/useCurrentLocation';
+import MyLocationButton from './MyLocationButton';
 
 const UB_CENTER = { lat: 47.918873, lng: 106.917701 }; // Ulaanbaatar 중심 좌표 예시
 
 export default function Map() {
   const mapRef = useRef<HTMLDivElement | null>(null);
+  const [map, setMap] = useState<google.maps.Map | null>(null);
   const { location, error } = useCurrentLocation();
 
   useEffect(() => {
     if (!location) return;
-
-    let map: google.maps.Map | null = null;
-    let marker: google.maps.Marker | null = null;
 
     const loader = new Loader({
       apiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY!,
@@ -21,10 +20,7 @@ export default function Map() {
     });
 
     loader.load().then(async () => {
-      const { Map } = (await google.maps.importLibrary(
-        'maps'
-      )) as google.maps.MapsLibrary;
-      map = new Map(mapRef.current!, {
+      const mapInstance = new google.maps.Map(mapRef.current!, {
         center: location ?? UB_CENTER,
         zoom: 14,
         disableDefaultUI: false,
@@ -167,6 +163,8 @@ export default function Map() {
         ],
       });
 
+      setMap(mapInstance);
+
       new google.maps.Marker({
         position: { lat: location.lat, lng: location.lng },
         map,
@@ -181,12 +179,6 @@ export default function Map() {
         },
       });
     });
-
-    return () => {
-      // 구글 맵은 명시적인 destroy가 없어 참조만 정리합니다
-      marker = null;
-      map = null;
-    };
   }, [location]);
 
   if (error) {
@@ -199,8 +191,8 @@ export default function Map() {
 
   return (
     <div className="h-dvh w-full">
-      {/* 부모의 높이가 있어야 지도 div가 보입니다 */}
       <div ref={mapRef} className="h-full w-full rounded-lg border" />
+      <MyLocationButton map={map} />
     </div>
   );
 }
