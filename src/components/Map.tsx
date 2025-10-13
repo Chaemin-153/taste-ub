@@ -5,6 +5,7 @@ import MyLocationButton from './MyLocationButton';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { toLatLng } from '@/lib/coords';
+import { createMarkerElement, injectMarkerStyles } from '@/lib/marker';
 
 const UB_CENTER = { lat: 47.918873, lng: 106.917701 }; // Ulaanbaatar 중심 좌표 예시
 
@@ -14,161 +15,25 @@ export default function Map() {
   const { location, error } = useCurrentLocation();
 
   useEffect(() => {
-    if (!location) return;
-
     let markers: google.maps.Marker[] = [];
 
     const loader = new Loader({
       apiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY!,
       version: 'weekly',
-      libraries: ['places'],
+      libraries: ['places', 'marker'],
     });
 
     loader.load().then(async () => {
       const mapInstance = new google.maps.Map(mapRef.current!, {
         center: location ?? UB_CENTER,
         zoom: 14,
+        mapId: import.meta.env.VITE_GMAPS_MAP_ID!,
         disableDefaultUI: false,
-        styles: [
-          {
-            featureType: 'landscape.man_made',
-            elementType: 'geometry',
-            stylers: [
-              {
-                color: '#f7f1df',
-              },
-            ],
-          },
-          {
-            featureType: 'landscape.natural',
-            elementType: 'geometry',
-            stylers: [
-              {
-                color: '#d0e3b4',
-              },
-            ],
-          },
-          {
-            featureType: 'landscape.natural.terrain',
-            elementType: 'geometry',
-            stylers: [
-              {
-                visibility: 'off',
-              },
-            ],
-          },
-          {
-            featureType: 'poi',
-            elementType: 'labels',
-            stylers: [
-              {
-                visibility: 'off',
-              },
-            ],
-          },
-          {
-            featureType: 'poi.business',
-            elementType: 'all',
-            stylers: [
-              {
-                visibility: 'off',
-              },
-            ],
-          },
-          {
-            featureType: 'poi.medical',
-            elementType: 'geometry',
-            stylers: [
-              {
-                color: '#fbd3da',
-              },
-            ],
-          },
-          {
-            featureType: 'poi.park',
-            elementType: 'geometry',
-            stylers: [
-              {
-                color: '#bde6ab',
-              },
-            ],
-          },
-          {
-            featureType: 'road',
-            elementType: 'geometry.stroke',
-            stylers: [
-              {
-                visibility: 'off',
-              },
-            ],
-          },
-          {
-            featureType: 'road',
-            elementType: 'labels',
-            stylers: [
-              {
-                visibility: 'off',
-              },
-            ],
-          },
-          {
-            featureType: 'road.highway',
-            elementType: 'geometry.fill',
-            stylers: [
-              {
-                color: '#ffe15f',
-              },
-            ],
-          },
-          {
-            featureType: 'road.highway',
-            elementType: 'geometry.stroke',
-            stylers: [
-              {
-                color: '#efd151',
-              },
-            ],
-          },
-          {
-            featureType: 'road.arterial',
-            elementType: 'geometry.fill',
-            stylers: [
-              {
-                color: '#ffffff',
-              },
-            ],
-          },
-          {
-            featureType: 'road.local',
-            elementType: 'geometry.fill',
-            stylers: [
-              {
-                color: 'black',
-              },
-            ],
-          },
-          {
-            featureType: 'transit.station.airport',
-            elementType: 'geometry.fill',
-            stylers: [
-              {
-                color: '#cfb2db',
-              },
-            ],
-          },
-          {
-            featureType: 'water',
-            elementType: 'geometry',
-            stylers: [
-              {
-                color: '#a2daf2',
-              },
-            ],
-          },
-        ],
       });
 
       setMap(mapInstance);
+
+      injectMarkerStyles();
 
       const snap = await getDocs(collection(db, 'places'));
       const bounds = new google.maps.LatLngBounds();
@@ -177,28 +42,26 @@ export default function Map() {
         const data = doc.data();
         try {
           const { lat, lng } = toLatLng(data.location);
-          const m = new google.maps.Marker({
+
+          const el = createMarkerElement(data.name, data.categories);
+          const advancedMarker = new google.maps.marker.AdvancedMarkerElement({
             position: { lat, lng },
             map: mapInstance,
             title: data.name,
-            label: {
-              text: data.name,
-              color: '#333',
-              fontSize: '12px',
-              fontWeight: '600',
-            },
-            icon: {
-              path: google.maps.SymbolPath.CIRCLE,
-              scale: 8,
-              fillColor: '#F00',
-              fillOpacity: 1,
-              strokeWeight: 2,
-              strokeColor: '#FFF',
-              labelOrigin: new google.maps.Point(0, 2),
-            },
+            gmpClickable: true,
+            content: el,
+            zIndex: 100,
           });
 
-          markers.push(m);
+          el.addEventListener('mouseenter', () => el.classList.add('--hover'));
+          el.addEventListener('mouseleave', () =>
+            el.classList.remove('--hover')
+          );
+          el.addEventListener('click', () => {
+            el.classList.toggle('--selected');
+          });
+
+          markers.push(advancedMarker as unknown as google.maps.Marker);
           bounds.extend(new google.maps.LatLng(lat, lng));
         } catch (e) {
           console.error(e);
