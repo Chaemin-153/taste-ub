@@ -8,17 +8,7 @@ import { toLatLng } from '@/lib/coords';
 import { createMarkerElement, injectMarkerStyles } from '@/lib/marker';
 import PlaceListPanel from './PlaceListPanel';
 import PlaceDetailPanel from './PlaceDetailPanel';
-
-type Placetype = {
-  id: string;
-  name?: string;
-  address?: string;
-  categories?: string[];
-  ratingAvg?: number;
-  ratingCount?: number;
-  phone?: string;
-  location?: { lat: number; lng: number };
-};
+import type { Placetype } from '@/types';
 
 const UB_CENTER = { lat: 47.918873, lng: 106.917701 }; // Ulaanbaatar 중심 좌표 예시
 

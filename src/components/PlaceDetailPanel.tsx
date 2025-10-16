@@ -1,21 +1,11 @@
+import type { Placetype } from '@/types';
 import { X } from 'lucide-react';
-
-type Place = {
-  id: string;
-  name?: string;
-  address?: string;
-  categories?: string[];
-  ratingAvg?: number;
-  ratingCount?: number;
-  phone?: string;
-  location?: { lat: number; lng: number };
-};
 
 export default function PlaceDetailPanel({
   place,
   onClose,
 }: {
-  place: Place | null;
+  place: Placetype | null;
   onClose: () => void;
 }) {
   if (!place) return null;
