@@ -65,7 +65,11 @@ export function injectMarkerStyles() {
   document.head.appendChild(style);
 }
 
-export function createMarkerElement(name: string, tags?: string[]) {
+export function createMarkerElement(
+  rank: number,
+  name: string,
+  tags?: string[]
+) {
   const wrap = document.createElement('div');
   wrap.className = 'dc-marker';
 
@@ -75,7 +79,7 @@ export function createMarkerElement(name: string, tags?: string[]) {
   const label = document.createElement('div');
   label.className = 'dc-label';
   label.innerHTML = `
-    <span class="dc-label-name">${name}</span>
+    <span class="dc-label-name">${rank} ${name}</span>
     ${tags ? `<span class="dc-label-tags">${tags}</span>` : ''}
   `;
 
